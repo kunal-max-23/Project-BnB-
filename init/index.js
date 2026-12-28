@@ -1,25 +1,24 @@
-const mongoose= require("mongoose");
-const initData= require("./data.js");
-const Listing= require("../model/listing.js");
+const mongoose = require("mongoose");
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
+const initData = require("./data.js");
+const Listing = require("../model/listing.js");
 
-const MONGO_URL="mongodb://localhost:27017/bnb";
-
-main()
-  .then(()=>{
-    console.log("connected to db");
-  })
-  .catch((err)=>{
-    console.log(err);
-  });
-  
-  async function main() {
-    await mongoose.connect(MONGO_URL);
-  }
-
-  const initDB =async ()=>{
-    await Listing.deleteMany({});
+async function seedListings() {
+  try {
+    await mongoose.connect(process.env.MONGO_URL, { dbName: "bnb" });
+    if (await Listing.exists({})) {
+      console.log("Listings already exist. Seed skipped.");
+      return;
+    }
     await Listing.insertMany(initData.data);
-    console.log("data was intialized");
-  };
+    console.log("Listings initialized.");
+  } finally {
+    await mongoose.disconnect();
+  }
+}
 
-  initDB();
+seedListings().catch((err) => {
+  console.error("Seeding failed:", err.message);
+  process.exitCode = 1;
+});

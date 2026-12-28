@@ -18,7 +18,7 @@ const path=require("path");
 
 const methodOverride=require("method-override");
 
-const MONGO_URL="mongodb://localhost:27017/bnb";
+const MONGO_URL = process.env.MONGO_URL;
 
 main()
 .then(()=>{
@@ -29,7 +29,7 @@ main()
 });
  
 async function main(){
-  await mongoose.connect(MONGO_URL);
+  await mongoose.connect(MONGO_URL, { dbName: "bnb" });
 }
 
 app.set("view engine","ejs");
@@ -521,6 +521,7 @@ app.use((err, req, res, next) => {
   res.status(500).send("Something went wrong");
 });
 
-app.listen(3000,()=>{
-  console.log(`server running at http://localhost:3000`);
+const PORT = process.env.PORT || 3000;
+app.listen(PORT,()=>{
+  console.log(`server running on port ${PORT}`);
 })
