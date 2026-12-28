@@ -4,6 +4,7 @@ const crypto= require("crypto");
 require("dotenv").config();
 const nodemailer=require("nodemailer");
 
+const resend = require("./init/resend");
 const mongoose=require("mongoose");
 const Booking = require("./model/booking.js");
 const Review= require("./model/review.js");
@@ -150,42 +151,74 @@ app.get("/forgot-password",(req,res)=>{
 
 app.post("/forgot-password",async (req,res,next)=>{
 
- try{
-   const user=await User.findOne({email:req.body.email});
+  try {
+    const user = await User.findOne({
+      email: req.body.email
+    });
 
-   if(!user){
-    return res.status(404).send("Invalid Email");
+    if (!user) {
+      return res.status(200).send(
+        "If your account exists, a reset link will be sent."
+      );
+    }
 
-   }
+    const resetToken = crypto.randomBytes(32).toString("hex");
 
-   const resetToken= crypto.randomBytes(32).toString("hex");
+    user.resetPasswordToken = crypto
+      .createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
 
-   user.resetPasswordToken=resetToken;
-   user.resetPasswordExpires=Date.now() + 15 * 60 * 1000 ;
-   await user.save();
+    user.resetPasswordExpires =
+      Date.now() + 15 * 60 * 1000;
 
-   const resetLink=`http://localhost:3000/reset-password/${resetToken}`;
+    await user.save();
 
-   await transporter.sendMail({
-    from:`"BnB App" <${(process.env.EMAIL_USER || process.env.email_user)}>`,
-    to: user.email,
-    subject:"Reset your BnB passowrd",
-    html:`
-    <p>Click the link below to change the password:</p>
-    <a href="${resetLink}">Reset Password</a>
-    <p> This link will expire in 15 minutes.</p>`,
-   });
+    const resetLink =
+      `${process.env.CLIENT_URL}/reset-password/${resetToken}`;
 
-   res.send("Reset link is sent to your email.Kindly check your Inbox.");
-  }catch(err){
+    const { data, error } = await resend.emails.send({
+      from: "BnB App <onboarding@resend.dev>",
+      to: [user.email],
+      subject: "Reset your BnB password",
+      html: `
+        <h2>Password Reset</h2>
+
+        <p>Click the link below to change your password:</p>
+
+        <a href="${resetLink}">
+          Reset Password
+        </a>
+
+        <p>This link will expire in 15 minutes.</p>
+
+        <p>If you didn't request this, ignore this email.</p>
+      `
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    res.send(
+      "Reset link is sent to your email. Kindly check your inbox."
+    );
+
+  } catch (err) {
     next(err);
- } 
+  }
 });
+
 
 app.get("/reset-password/:token", async (req,res,next)=>{
   try{
+    const hashedToken = crypto
+      .createHash("sha256")
+      .update(req.params.token)
+      .digest("hex");
+
     const user= await User.findOne({
-      resetPasswordToken: req.params.token,
+      resetPasswordToken: hashedToken,
       resetPasswordExpires:{$gt: Date.now()},
     })
 
@@ -200,34 +233,51 @@ app.get("/reset-password/:token", async (req,res,next)=>{
 });
 
 app.post("/reset-password/:token", async (req, res, next) => {
+
   try {
+    const hashedToken = crypto
+      .createHash("sha256")
+      .update(req.params.token)
+      .digest("hex");
+
     const user = await User.findOne({
-      resetPasswordToken: req.params.token,
+      resetPasswordToken: hashedToken,
       resetPasswordExpires: { $gt: Date.now() },
     });
 
     if (!user) {
-      return res.status(400).send("Reset link invalid hai ya expire ho gaya.");
+      return res.status(400).send(
+        "Reset link invalid hai ya expire ho gaya."
+      );
     }
 
     const { newPassword } = req.body;
 
     if (!newPassword) {
-      return res.status(400).send("Naya password enter karo.");
+      return res.status(400).send(
+        "Naya password enter karo."
+      );
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).send(
+        "Password minimum 8 characters ka hona chahiye."
+      );
     }
 
     await user.setPassword(newPassword);
 
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
+
     await user.save();
 
     res.redirect("/login");
+
   } catch (err) {
     next(err);
   }
 });
-
 
 
 app.get("/listings", isLoggedIn, async (req, res, next) => {
