@@ -1,0 +1,32 @@
+{
+  "name": "project-bnb",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "kunal",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "crypto": "^1.0.1",
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.1",
+    "express": "^5.2.1",
+    "express-session": "^1.19.0",
+    "method-override": "^3.0.0",
+    "mongodb": "^7.7.0",
+    "mongoose": "^9.10.4",
+    "nodemailer": "^10.6.5",
+    "nodemon": "^1.14.10",
+    "passport": "^0.7.0",
+    "passport-local": "^1.0.0",
+    "passport-local-mongoose": "^9.2.1"
+  },
+  "allowScripts": {
+    "mongoose@9.10.4": true,
+    "method-override@3.0.0": true,
+    "nodemon@1.19.4": true
+  }
+}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BnB</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <h2>Login</h2>
+<body>
+<header>
+  <%- include("navbar") %>
+</header>
+
+<main class="auth-page">
+  <section class="auth-card">
+    <h1>Welcome back</h1>
+    <p>Login to explore your stays.</p>
+
+    <form method="POST" action="/login" class="auth-form">
+      <label for="username">Username</label>
+      <input id="username" name="username" required />
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required />
+
+      <button type="submit">Login</button>
+    </form>
+
+    <p>New here? <a href="/register">Create an account</a></p>
+    <a href="/forgot-password">Forgot password?</a>
+  </section>
+</main>
+</body>
+</html>
