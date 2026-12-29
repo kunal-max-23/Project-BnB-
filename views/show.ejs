@@ -1,241 +1,372 @@
+
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BnB</title>
-    <link rel="stylesheet" href="/style.css" />
-    <link
-  rel="stylesheet"
-  href="https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl.css"
-/>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  </head>
-  <body>
-    <header>
-      <%- include("navbar") %>
-    </header>
-    <a class="back-link" href="/listings">← All listings</a>
+  <title>BnB | <%= listing.title %></title>
 
-<section class="detail-hero">
-  <div class="detail-heading">
-    <div>
-      <span class="detail-label">BnB STAY</span>
-      <h1><%= listing.title %></h1>
-      <p class="detail-location">
-        📍 <%= listing.location %>, <%= listing.country %>
-      </p>
+  <link rel="stylesheet" href="/style.css" />
+
+  <link
+    rel="stylesheet"
+    href="https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl.css"
+  />
+</head>
+
+<body>
+
+  <header>
+    <%- include("navbar") %>
+  </header>
+
+  <a class="back-link" href="/listings">← All listings</a>
+
+  <!-- LISTING DETAILS -->
+
+  <section class="detail-hero">
+
+    <div class="detail-heading">
+      <div>
+        <span class="detail-label">BnB STAY</span>
+
+        <h1><%= listing.title %></h1>
+
+        <p class="detail-location">
+          📍 <%= listing.location %>, <%= listing.country %>
+        </p>
+      </div>
+
+      <div class="detail-price">
+        ₹<%= listing.price.toLocaleString("en-IN") %>
+        <span>/ night</span>
+      </div>
     </div>
 
-    <div class="detail-price">
-      ₹<%= listing.price.toLocaleString("en-IN") %>
-      <span>/ night</span>
+    <!-- FAVOURITE BUTTON -->
+
+    <form
+      method="POST"
+      action="/listings/<%= listing._id %>/<%= isFavourite ? "unfavourite" : "favourite" %>"
+    >
+      <button class="favourite-btn" type="submit">
+        <%= isFavourite ? "♥ Remove favourite" : "♡ Save favourite" %>
+      </button>
+    </form>
+
+    <!-- LISTING IMAGE -->
+
+    <div class="detail-photo">
+      <img
+        src="<%= listing.image.url %>"
+        alt="<%= listing.title %>"
+      />
     </div>
-  </div>
 
-  <form method="POST" action="/listings/<%= listing._id %>/<%= isFavourite ? "unfavourite" : "favourite" %>">
-    <button class="favourite-btn" type="submit"><%= isFavourite ? "♥ Remove favourite" : "♡ Save favourite" %></button>
-  </form>
-  <div class="detail-photo">
-    <img
-      src="<%= listing.image.url %>"
-      alt="<%= listing.title %>"
-    />
-  </div>
+    <!-- DESCRIPTION -->
 
-  <div class="detail-description">
-    <h2>About this stay</h2>
-    <p><%= listing.description %></p>
-  </div>
-</section>
+    <div class="detail-description">
+      <h2>About this stay</h2>
+      <p><%= listing.description %></p>
+    </div>
 
-<% if (mapboxToken && listing.location) { %>
-  <section class="map-panel">
-    <h2>Where you'll be</h2>
-    <p id="map-message">Loading map...</p>
-
-    <div
-      id="listing-map"
-      data-token="<%= mapboxToken %>"
-      data-location="<%= [listing.location, listing.country].filter(Boolean).join(', ') %>"
-    ></div>
   </section>
 
-  <script src="https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl.js"></script>
 
-  <script>
-    (async () => {
-      const container = document.getElementById("listing-map");
-      const message = document.getElementById("map-message");
+  <!-- MAP SECTION -->
 
-      try {
-        const params = new URLSearchParams({
-          q: container.dataset.location,
-          access_token: container.dataset.token,
-          limit: "1",
-        });
+  <% if (mapboxToken && listing.location) { %>
 
-        const response = await fetch(
-          `https://api.mapbox.com/search/geocode/v6/forward?${params}`
-        );
+    <section class="map-panel">
 
-        if (!response.ok) throw new Error("Geocoding failed");
+      <h2>Where you'll be</h2>
 
-        const data = await response.json();
-        const coordinates = data.features?.[0]?.geometry?.coordinates;
+      <p id="map-message">Loading map...</p>
 
-        if (!coordinates) throw new Error("Location not found");
+      <div
+        id="listing-map"
+        data-token="<%= mapboxToken %>"
+        data-location="<%= [listing.location, listing.country].filter(Boolean).join(', ') %>"
+      ></div>
 
-        const map = new mapboxgl.Map({
-          accessToken: container.dataset.token,
-          container,
-          style: "mapbox://styles/mapbox/streets-v12",
-          center: coordinates,
-          zoom: 12,
-        });
+    </section>
 
-        new mapboxgl.Marker({ color: "#176b5b" })
-          .setLngLat(coordinates)
-          .addTo(map);
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl.js"></script>
 
-        map.addControl(new mapboxgl.NavigationControl());
-        message.hidden = true;
-      } catch (err) {
-        message.textContent = "Map load nahi ho paya.";
-      }
-    })();
-  </script>
-<% } %>
+    <script>
+      (async () => {
+        const container = document.getElementById("listing-map");
+        const message = document.getElementById("map-message");
 
-<section class="reviews-panel">
-  <h2>Guest reviews</h2>
-  <p class="panel-subtitle">Share your experience with other guests.</p>
+        try {
+          const params = new URLSearchParams({
+            q: container.dataset.location,
+            access_token: container.dataset.token,
+            limit: "1",
+          });
 
-  <form
-    class="review-form"
-    method="POST"
-    action="/listings/<%= listing._id %>/reviews"
-  >
-  <fieldset class="rating-picker">
-  <legend>Your rating</legend>
+          const response = await fetch(
+            `https://api.mapbox.com/search/geocode/v6/forward?${params}`
+          );
 
-  <div class="star-rating">
-    <% [5, 4, 3, 2, 1].forEach((rating) => { %>
-      <input
-        type="radio"
-        id="star-<%= rating %>"
-        name="review[rating]"
-        value="<%= rating %>"
-        aria-label="<%= rating %> out of 5 stars"
+          if (!response.ok) {
+            throw new Error("Geocoding failed");
+          }
+
+          const data = await response.json();
+
+          const coordinates =
+            data.features?.[0]?.geometry?.coordinates;
+
+          if (!coordinates) {
+            throw new Error("Location not found");
+          }
+
+          const map = new mapboxgl.Map({
+            accessToken: container.dataset.token,
+            container,
+            style: "mapbox://styles/mapbox/streets-v12",
+            center: coordinates,
+            zoom: 12,
+          });
+
+          new mapboxgl.Marker({ color: "#176b5b" })
+            .setLngLat(coordinates)
+            .addTo(map);
+
+          map.addControl(new mapboxgl.NavigationControl());
+
+          message.hidden = true;
+
+        } catch (err) {
+          message.textContent = "Map load nahi ho paya.";
+          console.error(err);
+        }
+      })();
+    </script>
+
+  <% } %>
+
+
+  <!-- REVIEWS SECTION -->
+
+  <section class="reviews-panel">
+
+    <h2>Guest reviews</h2>
+
+    <p class="panel-subtitle">
+      Share your experience with other guests.
+    </p>
+
+    <form
+      class="review-form"
+      method="POST"
+      action="/listings/<%= listing._id %>/reviews"
+    >
+
+      <fieldset class="rating-picker">
+
+        <legend>Your rating</legend>
+
+        <div class="star-rating">
+
+          <% [5, 4, 3, 2, 1].forEach((rating) => { %>
+
+            <input
+              type="radio"
+              id="star-<%= rating %>"
+              name="review[rating]"
+              value="<%= rating %>"
+              aria-label="<%= rating %> out of 5 stars"
+              required
+            />
+
+            <label for="star-<%= rating %>">★</label>
+
+          <% }); %>
+
+        </div>
+
+      </fieldset>
+
+      <label for="comment">Your review</label>
+
+      <textarea
+        id="comment"
+        name="review[comment]"
+        placeholder="Tell us about your stay..."
         required
-      />
+      ></textarea>
 
-      <label for="star-<%= rating %>">★</label>
-    <% }); %>
-  </div>
-  </fieldset>
+      <button type="submit">Post review</button>
 
-    <label for="comment">Your review</label>
-    <textarea
-      id="comment"
-      name="review[comment]"
-      placeholder="Tell us about your stay..."
-      required
-    ></textarea>
+    </form>
 
-    <button type="submit">Post review</button>
-  </form>
-</section>
- <h5>What guests say</h5>
- 
- <% const reviews = listing.reviews || []; %>
+  </section>
 
- <% if (reviews.length === 0) { %>
-  <p>No reviews yet. Be the first to review this listing.</p>
- <% } else { %>
+
+  <!-- GUEST REVIEWS LIST -->
+
+  <h5>What guests say</h5>
+
+  <% const reviews = listing.reviews || []; %>
+
+  <% if (reviews.length === 0) { %>
+
+    <p>No reviews yet. Be the first to review this listing.</p>
+
+  <% } else { %>
+
     <ul class="review-list">
-  <% for (const review of reviews) { %>
-    <li class="review-card">
-      <strong><%= review.rating %> / 5 ★</strong>
-      <p><%= review.comment %></p>
-       <% if (
-        currentUser &&
-        review.author &&
-        review.author.equals(currentUser._id)
-      ) { %>
-        <form method="POST" action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE">
-          <button type="submit">Delete Review</button>
-        </form>
-    <% } %>
-      </li>
+
+      <% for (const review of reviews) { %>
+
+        <li class="review-card">
+
+          <strong><%= review.rating %> / 5 ★</strong>
+
+          <p><%= review.comment %></p>
+
+          <% if (
+            currentUser &&
+            review.author &&
+            review.author.equals(currentUser._id)
+          ) { %>
+
+            <form
+              method="POST"
+              action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE"
+              onsubmit="return confirm('Are you sure you want to delete this review?')"
+            >
+
+              <button type="submit" class="delete-listing-btn">
+                Delete Review
+              </button>
+
+            </form>
+
+          <% } %>
+
+        </li>
+
       <% } %>
-  </ul>
- <% } %>
-  <br /><br />
+
+    </ul>
+
+  <% } %>
+
+
+  <!-- OWNER ACTIONS: EDIT AND DELETE -->
 
   <% if (
-  currentUser &&
-  listing.owner &&
-  listing.owner.equals(currentUser._id)
-) { %>
-    <button>
-    <a href="/listings/<%= listing._id %>/edit">Edit this Listing</a>
-    </button>
-    <br /><br />
-    <form method="POST" action="/listings/<%=listing._id%>?_method=DELETE">
-      <button>Delete this listing</button>
-    </form> 
-    <% } %>
+    currentUser &&
+    listing.owner &&
+    listing.owner.equals(currentUser._id)
+  ) { %>
 
-  <br /><br />
+    <section class="owner-actions-panel">
+
+      <h2>Manage your listing</h2>
+
+      <p class="panel-subtitle">
+        Update your property details or remove this listing.
+      </p>
+
+      <div class="owner-actions">
+
+        <a
+          class="primary-btn edit-listing-btn"
+          href="/listings/<%= listing._id %>/edit"
+        >
+          ✎ Edit this Listing
+        </a>
+
+        <form
+          method="POST"
+          action="/listings/<%= listing._id %>?_method=DELETE"
+          onsubmit="return confirm('Are you sure you want to delete this listing?')"
+        >
+
+          <button
+            class="delete-listing-btn"
+            type="submit"
+          >
+            Delete this Listing
+          </button>
+
+        </form>
+
+      </div>
+
+    </section>
+
+  <% } %>
+
+
+  <!-- BOOKING SECTION -->
 
   <section class="booking-panel">
-  <h2>Book this stay</h2>
 
-  <p class="booking-price">
-    ₹<%= listing.price.toLocaleString("en-IN") %>
-    <span>/ night</span>
-  </p>
+    <h2>Book this stay</h2>
 
-  <form
-    class="booking-form"
-    method="POST"
-    action="/listings/<%= listing._id %>/bookings"
-  >
-    <div>
-      <label for="checkIn">Check-in</label>
-      <input
-        id="checkIn"
-        type="date"
-        name="booking[checkIn]"
-        required
-      />
-    </div>
+    <p class="booking-price">
+      ₹<%= listing.price.toLocaleString("en-IN") %>
+      <span>/ night</span>
+    </p>
 
-    <div>
-      <label for="checkOut">Check-out</label>
-      <input
-        id="checkOut"
-        type="date"
-        name="booking[checkOut]"
-        required
-      />
-    </div>
+    <form
+      class="booking-form"
+      method="POST"
+      action="/listings/<%= listing._id %>/bookings"
+    >
 
-    <div>
-      <label for="guests">Guests</label>
-      <input
-        id="guests"
-        type="number"
-        name="booking[guests]"
-        min="1"
-        value="1"
-        required
-      />
-    </div>
+      <div>
 
-    <button type="submit">Book now</button>
-  </form>
-</section>
- </body>
+        <label for="checkIn">Check-in</label>
+
+        <input
+          id="checkIn"
+          type="date"
+          name="booking[checkIn]"
+          required
+        />
+
+      </div>
+
+      <div>
+
+        <label for="checkOut">Check-out</label>
+
+        <input
+          id="checkOut"
+          type="date"
+          name="booking[checkOut]"
+          required
+        />
+
+      </div>
+
+      <div>
+
+        <label for="guests">Guests</label>
+
+        <input
+          id="guests"
+          type="number"
+          name="booking[guests]"
+          min="1"
+          value="1"
+          required
+        />
+
+      </div>
+
+      <button type="submit">Book now</button>
+
+    </form>
+
+  </section>
+
+</body>
 </html>
