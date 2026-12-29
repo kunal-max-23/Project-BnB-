@@ -87,21 +87,30 @@ const isLoggedIn=(req,res,next)=>{
 
 };
 
-const isOwner= async(req,res,next)=>{
-  const listing =await Listing.findById(req.param.id);
-  
-  if(!listing){
-    return res.status(404).send("listing not found");
-  }
 
-  if(listing.owner|| !listing.owner.equals(req.user._id)){
-    res.status(403).send("You are not the Owner");
-  }
 
-  req.listing=listing;
-  next();
+const isOwner = async (req, res, next) => {
+  try {
+    const listing = await Listing.findById(req.params.id);
+
+    if (!listing) {
+      return res.status(404).send("Listing not found");
+    }
+
+    if (
+      !listing.owner ||
+      !listing.owner.equals(req.user._id)
+    ) {
+      return res.status(403).send("You are not the Owner");
+    }
+
+    req.listing = listing;
+    next();
+
+  } catch (err) {
+    next(err);
+  }
 };
-
 
 app.get("/",(req,res)=>{
   res.render("home.ejs");
